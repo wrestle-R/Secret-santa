@@ -107,7 +107,11 @@ function Invite({ giver, id }) {
           />
         </div>
       )}
-      <dialog className="paper" aria-label={'QR for ' + giver} ref={dialog}>
+      <dialog className="paper" aria-label={'QR for ' + giver} ref={dialog}
+        onClick={(event) => {
+          if (event.target === dialog.current) dialog.current.close()
+        }}
+      >
         <div className="guide center">
           <button className="icon" aria-label="Close" onClick={() => dialog.current.close()}>
             <X />
@@ -124,7 +128,10 @@ function Invite({ giver, id }) {
 function Group({ group: { name, assignments } }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const downloading = useRef(false)
   async function download() {
+    if (downloading.current) return
+    downloading.current = true
     setBusy(true)
     setError('')
     try {
@@ -135,6 +142,7 @@ function Group({ group: { name, assignments } }) {
     } catch {
       setError('Couldn’t save the cards. Try again or share the individual links.')
     } finally {
+      downloading.current = false
       setBusy(false)
     }
   }

@@ -22,6 +22,9 @@ export default function Navbar() {
     () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   )
   useEffect(() => {
+    dialog.current.close()
+  }, [pathname])
+  useEffect(() => {
     const theme = light ? 'light' : 'dark'
     document.documentElement.dataset.theme = theme
     document.querySelector('meta[name="theme-color"]').content = light ? '#e4f4ef' : '#073e39'

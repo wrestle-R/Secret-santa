@@ -117,6 +117,26 @@ test('draw, copy, scan and print, then reveal and hide the same match', async ({
   await fits(reveal)
   await reveal.getByRole('button', { name: 'Hide match' }).click()
   await expect(receiver).toHaveCount(0)
+  await reveal.getByRole('button', { name: 'Reveal my match' }).click()
+  await expect(receiver).toBeVisible()
+  const next = assignments.find((d) => d.fields.giver.stringValue === 'Bob')
+  const nextId = next.name.split('/').pop()
+  let resume
+  const paused = new Promise((resolve) => { resume = resolve })
+  await reveal.route('**/documents:batchGet', async (route) => {
+    await paused
+    await route.fallback()
+  })
+  const loading = reveal.waitForRequest('**/documents:batchGet')
+  await reveal.evaluate((id) => {
+    history.pushState({}, '', '/reveal/' + id)
+    window.dispatchEvent(new PopStateEvent('popstate'))
+  }, nextId)
+  await loading
+  expect(await receiver.count()).toBe(0)
+  resume()
+  await expect(reveal.getByRole('heading', { name: 'Hi, Bob!' })).toBeVisible()
+  await expect(reveal.getByRole('button', { name: 'Reveal my match' })).toBeVisible()
 })
 
 test('validation and a denied write preserve the group for correction', async ({
@@ -173,4 +193,33 @@ test('retry loads a pre-existing draw after a failed connection', async ({ page,
   await expect(page.getByText('Ravi')).toHaveCount(0)
   await page.getByRole('button', { name: 'Reveal my match' }).click()
   await expect(page.getByText('Ravi')).toBeVisible()
+})
+
+test('repeated submits create one group and Back wins over a delayed save', async ({ page, context }) => {
+  const records = await firestore(context)
+  let finish
+  const pending = new Promise((resolve) => { finish = resolve })
+  await page.route('**/documents:commit', async (route) => {
+    await pending
+    await route.fallback()
+  })
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Start an exchange' }).click()
+  await page.getByLabel('Group name').fill('Slow draw')
+  for (const i of [1, 2, 3]) {
+    await page.getByLabel('Participant ' + i, { exact: true }).fill('Guest ' + i)
+  }
+  const committed = page.waitForResponse('**/documents:commit')
+  await page.locator('.create form').evaluate((form) => {
+    form.requestSubmit()
+    form.requestSubmit()
+  })
+  await expect(page.getByRole('button', { name: /Drawing names/ })).toBeDisabled()
+  await page.goBack()
+  await expect(page.getByRole('link', { name: 'Start an exchange' })).toBeVisible()
+  finish()
+  await committed
+  await page.waitForLoadState('networkidle')
+  expect(records.size).toBe(4)
+  await expect(page).toHaveURL('/')
 })

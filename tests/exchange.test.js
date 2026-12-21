@@ -13,6 +13,11 @@ test('rejects groups with too few players and ambiguous names', () => {
   assert.throws(() => prepareGroup('Work', ['A', 'B', ' ']))
   assert.throws(() => prepareGroup('Work', ['A', 'B', ' a ']))
   assert.throws(() => prepareGroup('Work', ['A', 'René', 'Rene\u0301']))
+  for (const duplicate of ['Sam  K', 'Sam\u00a0K', 'Ｓam K', 'Sam K\u200b']) {
+    assert.throws(() => prepareGroup('Work', ['Sam K', 'B', duplicate]), /Two people/)
+  }
+  assert.throws(() => prepareGroup('Work', ['A', 'B', '\u200b']), /visible name/)
+  assert.throws(() => prepareGroup('Work', Array.from({ length: 500 }, (_, i) => String(i))), /499/)
   assert.throws(() => draw(['A', 'B', 'A']))
 })
 test('each participant gives and receives exactly once without self-matches', () => {

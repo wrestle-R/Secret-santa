@@ -44,11 +44,16 @@ function NativeNavigation() {
 
 function Pages() {
   const location = useLocation()
+  // Unmount private pages immediately so a previous match cannot linger during navigation.
+  const privatePage = /^\/(share|reveal)\//.test(location.pathname)
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [location.pathname])
   return (
     <>
       <Winter />
       <Navbar />
-      <AnimatePresence mode="wait" onExitComplete={() => window.scrollTo(0, 0)}>
+      <AnimatePresence key={privatePage ? location.pathname : 'public'} mode="wait">
         <Motion.main
           key={location.pathname}
           initial={{ opacity: 0, y: 12 }}
