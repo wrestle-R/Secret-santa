@@ -11,7 +11,15 @@ import {
   Share2,
   X,
 } from 'lucide-react'
-import { native, webOrigin, revealLink, savePdf, sendLink, tap } from '../lib/platform'
+import {
+  native,
+  webOrigin,
+  revealLink,
+  savePdf,
+  sendLink,
+  isShareCanceled,
+  tap,
+} from '../lib/platform'
 import { loadGroup } from '../lib/store'
 import { makeCards, makeQR } from '../lib/cards'
 import Resource from '../components/Resource'
@@ -52,8 +60,7 @@ function Invite({ giver, id }) {
     try {
       await sendLink(url)
     } catch (err) {
-      if (err.name !== 'AbortError' && !err.message?.includes('canceled'))
-        setError('Sharing failed. Copy this link instead.')
+      if (!isShareCanceled(err)) setError('Sharing failed. Copy this link instead.')
     }
   }
   return (
@@ -141,8 +148,9 @@ function Group({ group: { name, assignments } }) {
         await makeCards(assignments.map((item) => ({ ...item, url: revealLink(item.id) }))),
         name,
       )
-    } catch {
-      setError('Couldn’t save the cards. Try again or share the individual links.')
+    } catch (err) {
+      if (!isShareCanceled(err))
+        setError('Couldn’t save the cards. Try again or share the individual links.')
     } finally {
       downloading.current = false
       setBusy(false)

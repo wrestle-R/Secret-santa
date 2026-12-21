@@ -11,8 +11,7 @@ import {
   Snowflake,
   ArrowRight,
 } from 'lucide-react'
-import { SystemBars } from '@capacitor/core'
-import { native } from '../lib/platform'
+import { native, setNativeTheme } from '../lib/platform'
 
 export default function Navbar() {
   const dialog = useRef(null)
@@ -27,13 +26,13 @@ export default function Navbar() {
   useEffect(() => {
     const theme = light ? 'light' : 'dark'
     document.documentElement.dataset.theme = theme
-    document.querySelector('meta[name="theme-color"]').content = light ? '#e4f4ef' : '#073e39'
+    document.querySelector('meta[name="theme-color"]').content = light ? '#e6f6f2' : '#062e2e'
     try {
       localStorage.setItem('theme', theme)
     } catch {
       /* Private browsing */
     }
-    if (native) SystemBars.setStyle({ style: theme.toUpperCase() }).catch(() => {})
+    if (native) setNativeTheme(light)
   }, [light])
   useEffect(() => {
     document.documentElement.dataset.snow = String(snow)

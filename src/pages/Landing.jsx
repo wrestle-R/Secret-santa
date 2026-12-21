@@ -23,6 +23,7 @@ function OpenLink() {
           aria-label="Exchange link"
           placeholder="Paste your link here"
           required
+          onChange={() => error && setError(false)}
         />
         <button className="secondary">Open</button>
       </form>

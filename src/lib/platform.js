@@ -1,7 +1,19 @@
-import { Capacitor } from '@capacitor/core'
+import { Capacitor, registerPlugin, SystemBars } from '@capacitor/core'
 
 export const native = Capacitor.isNativePlatform()
 export const webOrigin = 'https://secret-santaclaus.vercel.app'
+const ThemeBars = native ? registerPlugin('ThemeBars') : null
+
+export async function setNativeTheme(light) {
+  if (!native) return
+  const style = light ? 'LIGHT' : 'DARK'
+  await SystemBars.setStyle({ style }).catch(() => {})
+  await ThemeBars?.setTheme({ light }).catch(() => {})
+}
+
+export function isShareCanceled(err) {
+  return err?.name === 'AbortError' || /\bcancel(?:l)?ed\b/i.test(err?.message ?? '')
+}
 
 export function revealLink(id) {
   return new URL('/reveal/' + encodeURIComponent(id), native ? webOrigin : window.location.origin)

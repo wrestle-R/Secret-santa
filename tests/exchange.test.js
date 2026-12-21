@@ -33,7 +33,7 @@ test('each participant gives and receives exactly once without self-matches', ()
   }
 })
 
-import { exchangePath } from '../src/lib/platform.js'
+import { exchangePath, isShareCanceled } from '../src/lib/platform.js'
 
 test('the app only accepts exchange routes on the production host', () => {
   assert.equal(
@@ -47,4 +47,15 @@ test('the app only accepts exchange routes on the production host', () => {
   assert.equal(exchangePath('https://example.org/reveal/existing'), null)
   assert.equal(exchangePath('https://secret-santaclaus.vercel.app/create'), null)
   assert.equal(exchangePath('invalid'), null)
+})
+
+test('share cancellation is ignored without swallowing real failures', () => {
+  assert.equal(isShareCanceled({ name: 'AbortError', message: 'Aborted' }), true)
+  assert.equal(isShareCanceled(new Error('Share canceled')), true)
+  assert.equal(isShareCanceled(new Error('User cancelled share')), true)
+  assert.equal(isShareCanceled(new Error("Can't share while sharing is in progress")), false)
+  assert.equal(isShareCanceled(new Error('Failed to write file')), false)
+  assert.equal(isShareCanceled(new Error('Uncanceled failure')), false)
+  assert.equal(isShareCanceled(null), false)
+  assert.equal(isShareCanceled(undefined), false)
 })

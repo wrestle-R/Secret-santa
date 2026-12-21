@@ -867,6 +867,9 @@ button:active,
   main {
     padding: 18px 0 72px;
   }
+  main:has(.open-link[open]) {
+    padding-bottom: 112px;
+  }
   .shore {
     height: 68px;
   }
@@ -1091,6 +1094,39 @@ summary {
 .open-link .secondary {
   background: var(--ink);
   color: var(--sky);
+}
+.open-link [role='alert'] {
+  margin: 12px auto 0;
+  padding: 10px 14px;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: normal;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: #a61d2e;
+  background: #fff1ef;
+  border: 1px solid #cc273938;
+  box-shadow: 0 6px 18px #021c221a;
+}
+:root[data-theme='dark'] .open-link [role='alert'] {
+  color: #ffd7d3;
+  background: #4e1c24;
+  border-color: #ff8f9959;
+}
+@media (min-width: 731px) {
+  .open-link [role='alert'] {
+    margin-inline: 0;
+    max-width: 24em;
+    text-align: left;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .open-link [role='alert'] {
+    margin-inline: 0;
+    text-align: left;
+  }
 }
 
 .reveal {
