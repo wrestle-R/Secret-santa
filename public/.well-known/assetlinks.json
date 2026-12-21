@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.russel.secretsanta",
+      "sha256_cert_fingerprints": [
+        "14:E2:7F:B8:9F:CE:05:15:DE:67:9B:F6:55:1D:4A:EC:DD:5A:9B:60:A0:03:FC:BA:47:80:93:9E:F6:14:49:A9"
+      ]
+    }
+  }
+]
