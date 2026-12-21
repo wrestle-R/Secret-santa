@@ -601,7 +601,7 @@ input::placeholder {
   opacity: 0.88;
 }
 input:focus {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: 0 0 0 3px #5fc7a739;
   border-color: #44ab8b;
 }
@@ -720,12 +720,12 @@ li:nth-child(3n + 3) .name span {
   color: #20584e;
 }
 .qr {
-  width: 100%;
-  max-width: 310px;
+  width: min(100%, 310px, 52dvh);
+  aspect-ratio: 1;
   border-radius: 20px;
 }
 .guide.center h2 {
-  padding: 22px 25px 0;
+  padding: 18px 44px 0;
 }
 .fallback {
   width: 100%;
@@ -927,6 +927,127 @@ button:active,
   }
   .invitation .primary {
     gap: 8px;
+  }
+}
+@media (max-height: 620px) {
+  dialog.paper {
+    max-height: calc(100dvh - var(--top) - var(--bottom) - 20px);
+  }
+  .guide {
+    padding: 18px 20px;
+  }
+  .guide .icon {
+    top: 12px;
+    right: 12px;
+  }
+  .guide h2 {
+    font-size: clamp(24px, 4.5vw, 32px);
+    padding-right: 48px;
+  }
+  .guide p {
+    margin: 12px 0;
+    gap: 10px;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .guide strong {
+    font-size: 15px;
+  }
+  .guide .primary {
+    min-height: 46px;
+    font-size: 15px;
+    padding: 10px 18px;
+    margin-top: 6px;
+  }
+  .guide.center {
+    gap: 10px;
+  }
+  .guide.center h2 {
+    padding: 4px 44px 0;
+    font-size: clamp(20px, 4vw, 28px);
+  }
+  .guide.center p {
+    margin: 0;
+  }
+  .shore {
+    height: 52px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  header {
+    padding: 10px 0 4px;
+  }
+  .brand {
+    font-size: 20px;
+    gap: 6px;
+  }
+  .brand img {
+    width: 32px;
+  }
+  main {
+    padding: 8px 0 24px;
+  }
+  .shore {
+    height: 42px;
+  }
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) auto;
+    align-items: center;
+    gap: clamp(16px, 4vw, 40px);
+    margin: 0;
+  }
+  .invitation {
+    text-align: left;
+    padding-left: 0;
+  }
+  .invitation h1 {
+    font-size: clamp(34px, 13.5svh, 64px);
+    line-height: 0.94;
+  }
+  .invitation h1 span {
+    display: inline;
+  }
+  .invitation h1 svg {
+    bottom: -0.1em;
+  }
+  .invitation p {
+    margin: 12px 0 14px;
+    font-size: clamp(14px, 4.2svh, 16px);
+    max-width: 24em;
+    line-height: 1.38;
+  }
+  .invitation .primary {
+    min-height: 44px;
+    padding: 8px 18px;
+    font-size: 15px;
+    width: max-content;
+    margin: 0;
+  }
+  .invitation .primary svg {
+    width: 18px;
+    height: 18px;
+  }
+  .invitation small {
+    justify-content: flex-start;
+    margin-top: 8px;
+    font-size: 12px;
+  }
+  .globe {
+    width: min(38vw, 62svh);
+    min-width: 0;
+  }
+  dialog.paper {
+    width: min(560px, 94vw);
+  }
+  .guide {
+    padding: 14px 20px;
+  }
+  .guide p {
+    margin: 7px 0;
+  }
+  .guide.center .qr {
+    width: min(46dvh, 220px);
   }
 }
 @media (prefers-reduced-motion: reduce) {

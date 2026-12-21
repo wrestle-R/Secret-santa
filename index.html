@@ -9,7 +9,7 @@
     <meta name="description" content="Draw names for Secret Santa, send personal reveal links or print QR cards. No account needed." />
     <title>Secret Santa | Draw names together</title>
     <script>
-      try { document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark' } catch {}
+      try { document.documentElement.dataset.theme = localStorage.getItem('theme') === 'light' ? 'light' : 'dark' } catch {}
     </script>
   </head>
   <body>
