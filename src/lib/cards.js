@@ -12,18 +12,25 @@ function label(name) {
   const ctx = canvas.getContext('2d')
   ctx.fillStyle = '#073e39'
   ctx.textAlign = 'center'
-  ctx.font = 'bold 55px "DM Sans Variable", sans-serif'
-  const chars = Array.from(name)
-  const lines = Math.min(3, Math.max(1, Math.ceil(ctx.measureText(name).width / 930)))
-  const length = Math.ceil(chars.length / lines)
-  for (let i = 0; i < lines; i++) {
-    ctx.fillText(
-      chars.slice(i * length, (i + 1) * length).join(''),
-      480,
-      105 + (i - (lines - 1) / 2) * 55,
-      940,
-    )
+  ctx.textBaseline = 'middle'
+  const words = name.trim().split(/(?<=\s|-)/u)
+  let lines
+  for (let size = 52; size >= 28; size -= 4) {
+    ctx.font = 'bold ' + size + 'px "DM Sans Variable", sans-serif'
+    lines = ['']
+    for (const word of words) {
+      const current = lines.at(-1)
+      if (current && ctx.measureText(current + word).width > 930 && lines.length < 3) {
+        lines.push(word)
+      } else {
+        lines[lines.length - 1] += word
+      }
+    }
+    if (lines.every((line) => ctx.measureText(line).width <= 930)) break
   }
+  lines.forEach((line, i) => {
+    ctx.fillText(line.trim(), 480, 85 + (i - (lines.length - 1) / 2) * 54, 940)
+  })
   return canvas
 }
 
@@ -39,7 +46,7 @@ export async function makeCards(cards) {
     pdf.setFont('helvetica', 'bold').setTextColor('#bc2638').setFontSize(12)
     pdf.text('Secret Santa', x + 46.5, y + 9, { align: 'center' })
     pdf.addImage(await makeQR(card.url), 'PNG', x + 20.5, y + 11, 52, 52)
-    pdf.addImage(label(card.giver), 'PNG', x + 5.5, y + 62, 82, 14.5)
+    pdf.addImage(label(card.giver), 'PNG', x + 5.5, y + 64, 82, 14.5)
     pdf.setFont('helvetica', 'normal').setFontSize(10).setTextColor('#385c54')
     pdf.text('Scan to reveal your match', x + 46.5, y + 83, { align: 'center' })
   }

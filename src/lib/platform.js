@@ -24,8 +24,9 @@ export async function sendLink(url) {
 }
 
 export async function savePdf(pdf, name) {
-  const filename =
-    (name.replace(/[^\p{L}\p{N}-]+/gu, '_').slice(0, 60) || 'Group') + '-Secret-Santa.pdf'
+  const clean = name.replace(/[^\p{L}\p{M}\p{N}-]+/gu, '_')
+  const stem = Array.from(clean).slice(0, 60).join('').replace(/^[-_]+|[-_]+$/g, '')
+  const filename = (stem || 'Group') + '-Secret-Santa.pdf'
   if (!native) return pdf.save(filename, { returnPromise: true })
   const [{ Filesystem, Directory }, { Share }] = await Promise.all([
     import('@capacitor/filesystem'),

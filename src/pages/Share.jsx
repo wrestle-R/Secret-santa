@@ -16,6 +16,8 @@ import { loadGroup } from '../lib/store'
 import { makeCards, makeQR } from '../lib/cards'
 import Resource from '../components/Resource'
 
+const initials = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter() : null
+
 function Invite({ giver, id }) {
   const url = revealLink(id)
   const [qr, setQr] = useState('')
@@ -57,7 +59,7 @@ function Invite({ giver, id }) {
   return (
     <li>
       <div className="name">
-        <span aria-hidden>{Array.from(giver.trim())[0]}</span>
+        <span aria-hidden>{initials?.segment(giver.trim()).containing(0)?.segment ?? Array.from(giver.trim())[0]}</span>
         {giver}
       </div>
       <div className="actions">
