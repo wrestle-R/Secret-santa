@@ -1,0 +1,28 @@
+name: Mobile browsers
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browsers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit firefox
+      - run: npm run build
+        env:
+          # Network requests in these tests are intercepted by Playwright.
+          VITE_FIREBASE_PROJECT_ID: demo-secret-santa
+          VITE_FIREBASE_API_KEY: demo-only
+          VITE_FIREBASE_APP_ID: demo-only
+      - run: npx playwright test --config playwright.browsers.js
