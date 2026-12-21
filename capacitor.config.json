@@ -1,0 +1,7 @@
+{
+  "appId": "app.russel.secretsanta",
+  "appName": "Secret Santa",
+  "webDir": "dist",
+  "backgroundColor": "#073e39",
+  "android": { "allowMixedContent": false }
+}

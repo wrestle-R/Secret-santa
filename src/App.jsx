@@ -1,30 +1,98 @@
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import { ThemeProvider } from './context/ThemeContext';
-import Navbar from './components/Navbar';
-import LandingPage from './pages/Landing';
-import CreateGroupPage from './pages/CreateGroup';
-import SharePage from './pages/Share';
-import RevealPage from './pages/Reveal';
+import { lazy, Suspense, useEffect, useEffectEvent } from 'react'
+import { BrowserRouter, Routes, Route, useLocation, useNavigate, Link } from 'react-router-dom'
+import { AnimatePresence, MotionConfig, motion as Motion } from 'framer-motion'
+import Navbar from './components/Navbar'
+import Winter from './components/Winter'
+import Landing from './pages/Landing'
+import { native, exchangePath } from './lib/platform'
 
-function App() {
-  return (
-    <ThemeProvider>
-      <Router>
-        <div className="min-h-screen bg-background font-sans antialiased relative">
-          <Navbar />
-          <main className="pt-24 pb-8">
-            <Routes>
-              <Route path="/" element={<LandingPage />} />
-              <Route path="/create" element={<CreateGroupPage />} />
-              <Route path="/share/:groupId" element={<SharePage />} />
-              <Route path="/reveal/:assignmentId" element={<RevealPage />} />
-            </Routes>
-          </main>
-        </div>
-      </Router>
-    </ThemeProvider>
-  );
+const CreateGroup = lazy(() => import('./pages/CreateGroup'))
+const Share = lazy(() => import('./pages/Share'))
+const Reveal = lazy(() => import('./pages/Reveal'))
+
+function NativeNavigation() {
+  const navigate = useNavigate()
+  const go = useEffectEvent((path, options) => navigate(path, options))
+  useEffect(() => {
+    let stopped = false
+    const listeners = []
+    import('@capacitor/app').then(async ({ App }) => {
+      if (stopped) return
+      const open = ({ url }) => {
+        const path = exchangePath(url)
+        if (!stopped && path && path !== window.location.pathname) go(path)
+      }
+      listeners.push(
+        App.addListener('appUrlOpen', open),
+        App.addListener('backButton', ({ canGoBack }) => {
+          const modal = document.querySelector('dialog[open]')
+          if (modal) modal.close()
+          else if (canGoBack) window.history.back()
+          else if (window.location.pathname !== '/') go('/', { replace: true })
+          else App.exitApp()
+        }),
+      )
+      const launch = await App.getLaunchUrl()
+      if (launch) open(launch)
+    })
+    return () => {
+      stopped = true
+      listeners.forEach((listener) => listener.then((handle) => handle.remove()))
+    }
+  }, [])
 }
 
-export default App;
+function Pages() {
+  const location = useLocation()
+  return (
+    <>
+      <Winter />
+      <Navbar />
+      <AnimatePresence mode="wait" onExitComplete={() => window.scrollTo(0, 0)}>
+        <Motion.main
+          key={location.pathname}
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1], opacity: { duration: 0.17 } }}
+          tabIndex="-1"
+          onAnimationComplete={(state) => {
+            if (state.opacity === 1 && document.activeElement === document.body)
+              document.querySelector('main')?.focus({ preventScroll: true })
+          }}
+        >
+          <Suspense fallback={<p role="status">Loading…</p>}>
+            <Routes location={location}>
+              <Route path="/" element={<Landing />} />
+              <Route path="/create" element={<CreateGroup />} />
+              <Route path="/share/:groupId" element={<Share />} />
+              <Route path="/reveal/:assignmentId" element={<Reveal />} />
+              <Route
+                path="*"
+                element={
+                  <section className="paper center">
+                    <h1>Page not found</h1>
+                    <Link className="primary" to="/">
+                      Back home
+                    </Link>
+                  </section>
+                }
+              />
+            </Routes>
+          </Suspense>
+        </Motion.main>
+      </AnimatePresence>
+    </>
+  )
+}
+
+export default function App() {
+  return (
+    <MotionConfig reducedMotion="user">
+      <BrowserRouter>
+        {native && <NativeNavigation />}
+        <Pages />
+      </BrowserRouter>
+    </MotionConfig>
+  )
+}

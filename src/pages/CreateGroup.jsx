@@ -1,239 +1,142 @@
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
-import { Plus, X, ArrowRight, Trash2 } from 'lucide-react';
-import { Button } from '../components/ui/button';
-import { Input } from '../components/ui/input';
-import { Label } from '../components/ui/label';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '../components/ui/card';
-import { db } from '../config/firebase';
-import { collection, addDoc, writeBatch, doc } from 'firebase/firestore';
+import { useRef, useState } from 'react'
+import { useNavigate, Link } from 'react-router-dom'
+import { ArrowLeft, Plus, Shuffle, X, LoaderCircle } from 'lucide-react'
+import { AnimatePresence, motion as Motion } from 'framer-motion'
+import { prepareGroup, humanError } from '../lib/exchange'
+import { createExchange } from '../lib/store'
+import { tap } from '../lib/platform'
 
-const CreateGroupPage = () => {
-  const navigate = useNavigate();
-  const [groupName, setGroupName] = useState('');
-  const [participants, setParticipants] = useState(['', '']);
-  const [error, setError] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+export default function CreateGroup() {
+  const navigate = useNavigate()
+  const [title, setTitle] = useState('')
+  const [names, setNames] = useState([
+    { id: 1, name: '' },
+    { id: 2, name: '' },
+    { id: 3, name: '' },
+  ])
+  const nextId = useRef(4)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const count = names.filter((entry) => entry.name.trim()).length
 
-  const addParticipant = () => {
-    setParticipants([...participants, '']);
-  };
+  function add() {
+    const id = nextId.current++
+    setNames([...names, { id, name: '' }])
+    requestAnimationFrame(() => document.getElementById('guest-' + id)?.focus())
+  }
 
-  const removeParticipant = (index) => {
-    if (participants.length > 2) {
-      setParticipants(participants.filter((_, i) => i !== index));
-    }
-  };
-
-  const updateParticipant = (index, value) => {
-    const newParticipants = [...participants];
-    newParticipants[index] = value;
-    setParticipants(newParticipants);
-  };
-
-  const shuffleArray = (array) => {
-    const shuffled = [...array];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
-    return shuffled;
-  };
-
-  const createSecretSantaAssignments = (names) => {
-    let assignments = [];
-    let isValid = false;
-
-    // Keep trying until we get a valid assignment where no one gets themselves
-    while (!isValid) {
-      const shuffled = shuffleArray(names);
-      isValid = true;
-      
-      for (let i = 0; i < names.length; i++) {
-        if (names[i] === shuffled[i]) {
-          isValid = false;
-          break;
-        }
-      }
-      
-      if (isValid) {
-        assignments = names.map((name, index) => ({
-          giver: name,
-          receiver: shuffled[index]
-        }));
-      }
-    }
-    return assignments;
-  };
-
-  const handleSubmit = async () => {
-    if (!groupName.trim()) {
-      setError('Please enter a group name');
-      return;
-    }
-
-    const validParticipants = participants.filter(p => p.trim() !== '');
-    if (validParticipants.length < 3) {
-      setError('You need at least 3 participants for Secret Santa');
-      return;
-    }
-
-    // Check for duplicate names
-    const uniqueParticipants = new Set(validParticipants.map(p => p.trim()));
-    if (uniqueParticipants.size !== validParticipants.length) {
-      setError('Participant names must be unique. Please remove duplicates.');
-      return;
-    }
-
-    setIsLoading(true);
-    setError('');
-
+  async function submit(e) {
+    e.preventDefault()
+    if (busy) return
+    let group
     try {
-      const assignments = createSecretSantaAssignments(validParticipants);
-      
-      // Create group in Firestore
-      const groupRef = await addDoc(collection(db, 'groups'), {
-        name: groupName,
-        createdAt: new Date()
-      });
-
-      // Create assignments in Firestore
-      const batch = writeBatch(db);
-      
-      assignments.forEach(assignment => {
-        const assignmentRef = doc(collection(db, 'assignments'));
-        batch.set(assignmentRef, {
-          groupId: groupRef.id,
-          groupName: groupName,
-          giver: assignment.giver,
-          receiver: assignment.receiver,
-          createdAt: new Date()
-        });
-      });
-
-      await batch.commit();
-
-      navigate(`/share/${groupRef.id}`);
+      group = prepareGroup(
+        title,
+        names.map((entry) => entry.name),
+      )
     } catch (err) {
-      console.error("Error creating group: ", err);
-      // Check for common Firebase errors
-      if (err.code === 'permission-denied') {
-        setError("Permission denied. Please check your Firestore security rules.");
-      } else if (err.code === 'unavailable') {
-        setError("Network error. Please check your internet connection.");
-      } else {
-        setError(`Failed to create group: ${err.message}`);
-      }
-    } finally {
-      setIsLoading(false);
+      setError(err.message)
+      return
     }
-  };
+    setBusy(true)
+    setError('')
+    try {
+      const id = await createExchange(group)
+      tap()
+      navigate('/share/' + id, { replace: true })
+    } catch (err) {
+      setError(humanError(err))
+      setBusy(false)
+    }
+  }
 
   return (
-    <div className="min-h-[calc(100vh-3.5rem)] py-12 px-4 sm:px-6 lg:px-8 bg-background text-foreground flex justify-center">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-2xl"
-      >
-        <Card className="border-border/50 shadow-lg">
-          <CardHeader>
-            <CardTitle className="text-3xl font-bold text-center">Create Group</CardTitle>
-            <CardDescription className="text-center">
-              Enter your group details to get started.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="space-y-2">
-              <Label htmlFor="groupName">Group Name</Label>
-              <Input
-                id="groupName"
-                placeholder="e.g. Office Party 2025"
-                value={groupName}
-                onChange={(e) => {
-                  setGroupName(e.target.value);
-                  setError('');
-                }}
-                className="text-lg"
-              />
-            </div>
-
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <Label>Participants</Label>
-                <span className="text-xs text-muted-foreground">Min. 3 people</span>
-              </div>
-              
-              <AnimatePresence>
-                {participants.map((participant, index) => (
-                  <motion.div
-                    key={index}
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
-                    className="flex gap-2"
+    <section className="paper create">
+      <Link className="back" to="/">
+        <ArrowLeft /> Home
+      </Link>
+      <h1>Who’s in?</h1>
+      <p>Include yourself if you’re playing, too.</p>
+      <form onSubmit={submit} onChange={() => setError('')}>
+        <fieldset disabled={busy}>
+          <label htmlFor="group">Group name</label>
+          <input
+            id="group"
+            placeholder="e.g. The office party"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            maxLength={120}
+          />
+          <div className="label">
+            <span>Participants</span>
+            <small aria-live="polite">{count < 3 ? 'At least 3 people' : count + ' people'}</small>
+          </div>
+          <AnimatePresence initial={false}>
+            {names.map(({ id, name }, index) => (
+              <Motion.div
+                className="participant"
+                key={id}
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.22 }}
+              >
+                <span>{index + 1}</span>
+                <input
+                  value={name}
+                  maxLength={80}
+                  placeholder="Name"
+                  aria-label={'Participant ' + (index + 1)}
+                  id={'guest-' + id}
+                  onChange={(e) =>
+                    setNames(
+                      names.map((item) => (item.id === id ? { id, name: e.target.value } : item)),
+                    )
+                  }
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                      e.preventDefault()
+                      if (index === names.length - 1) add()
+                      else document.getElementById('guest-' + names[index + 1].id).focus()
+                    }
+                  }}
+                  enterKeyHint="next"
+                />
+                {names.length > 3 && (
+                  <button
+                    type="button"
+                    className="remove"
+                    aria-label={'Remove participant ' + (index + 1)}
+                    onClick={() => {
+                      setNames(names.filter((item) => item.id !== id))
+                      setError('')
+                    }}
                   >
-                    <Input
-                      placeholder={`Participant ${index + 1}`}
-                      value={participant}
-                      onChange={(e) => updateParticipant(index, e.target.value)}
-                    />
-                    {participants.length > 2 && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => removeParticipant(index)}
-                        className="text-muted-foreground hover:text-destructive"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    )}
-                  </motion.div>
-                ))}
-              </AnimatePresence>
-
-              <Button
-                variant="outline"
-                onClick={addParticipant}
-                className="w-full border-dashed"
-              >
-                <Plus className="mr-2 h-4 w-4" /> Add Participant
-              </Button>
-            </div>
-
-            {error && (
-              <motion.p
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="text-sm text-destructive text-center font-medium"
-              >
-                {error}
-              </motion.p>
+                    <X />
+                  </button>
+                )}
+              </Motion.div>
+            ))}
+          </AnimatePresence>
+          <button className="add" type="button" onClick={add}>
+            <Plus /> Add participant
+          </button>
+          {error && <p role="alert">{error}</p>}
+          <button className="primary" type="submit">
+            {busy ? (
+              <>
+                <LoaderCircle className="spin" />
+                Drawing names…
+              </>
+            ) : (
+              <>
+                <Shuffle />
+                Draw names
+              </>
             )}
-          </CardContent>
-          <CardFooter>
-            <Button 
-              className="w-full text-lg h-12" 
-              onClick={handleSubmit}
-              disabled={isLoading}
-            >
-              {isLoading ? (
-                <span className="flex items-center">
-                  <span className="animate-spin mr-2 h-4 w-4 border-2 border-b-transparent border-white rounded-full"></span>
-                  Creating...
-                </span>
-              ) : (
-                <>
-                  Create & Generate Links <ArrowRight className="ml-2 h-5 w-5" />
-                </>
-              )}
-            </Button>
-          </CardFooter>
-        </Card>
-      </motion.div>
-    </div>
-  );
-};
-
-export default CreateGroupPage;
+          </button>
+        </fieldset>
+      </form>
+    </section>
+  )
+}

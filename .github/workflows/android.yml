@@ -1,0 +1,70 @@
+name: Android
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Build a signed release APK
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run android:sync
+      - run: npx playwright install --with-deps chromium --only-shell
+      - run: npm run test:e2e
+      - name: Check and build Android
+        working-directory: android
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug
+      - name: Prepare test artifact
+        if: ${{ !inputs.release }}
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk "Secret-Santa-$(node -p "require('./package.json').version")-debug.apk"
+      - name: Build and verify signed APK
+        if: ${{ inputs.release }}
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${ANDROID_KEYSTORE_BASE64:?Missing Android keystore}"
+          : "${ANDROID_STORE_PASSWORD:?Missing store password}"
+          : "${ANDROID_KEY_ALIAS:?Missing key alias}"
+          : "${ANDROID_KEY_PASSWORD:?Missing key password}"
+          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/secret-santa.jks"
+          trap 'rm -f "$ANDROID_KEYSTORE_PATH"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
+          ./gradlew testReleaseUnitTest lintRelease assembleRelease
+          apk=app/build/outputs/apk/release/app-release.apk
+          tools="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)"
+          "$tools" verify --verbose "$apk"
+          cp "$apk" "../Secret-Santa-$(node -p "require('../package.json').version").apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Secret-Santa-${{ github.sha }}
+          path: Secret-Santa-*.apk
+          if-no-files-found: error

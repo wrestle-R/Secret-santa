@@ -2,9 +2,15 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/secret-santa.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>secret-santa</title>
+    <link rel="icon" type="image/png" href="/secret-santa.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="theme-color" content="#073e39" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="description" content="Draw names for Secret Santa, send personal reveal links or print QR cards. No account needed." />
+    <title>Secret Santa | Draw names together</title>
+    <script>
+      try { document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark' } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
